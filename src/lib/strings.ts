@@ -9,6 +9,7 @@ export const en = {
   'nav.mine': 'Your links',
   'nav.mineShort': 'Links',
   'nav.new': 'New secret',
+  'nav.newShort': 'New',
 
   'create.h1': 'Send a password, once.',
   'create.lead':
@@ -101,6 +102,7 @@ export const de: Partial<Record<keyof typeof en, string>> = {
   'nav.mine': 'Deine Links',
   'nav.mineShort': 'Links',
   'nav.new': 'Neues Geheimnis',
+  'nav.newShort': 'Neu',
 
   'create.h1': 'Ein Passwort verschicken. Einmal.',
   'create.lead':

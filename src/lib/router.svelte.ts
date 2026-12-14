@@ -1,4 +1,10 @@
-/* Four places: the create page, a secret, the explainer and your own list. Nothing else. */
+/* Four places: a secret, the create page, the explainer and your own list. Nothing else.
+ *
+ * The home is the explainer, and the create page sits at /new. That is not a taste: Cloudflare
+ * Access guards the create side, and an Access app matches by path, so the page that seals has to
+ * live under a path of its own — loading it is what performs the handshake that gives the owner the
+ * cookie the API then needs. It also means a stranger who lands on the bare host is told what this
+ * is, instead of being shown a form that would refuse them. */
 
 export type Route =
   | { page: 'create' }
@@ -8,8 +14,8 @@ export type Route =
   | { page: 'lost' };
 
 function parse(path: string): Route {
-  if (path === '/') return { page: 'create' };
-  if (path === '/how') return { page: 'how' };
+  if (path === '/' || path === '/how') return { page: 'how' };
+  if (path === '/new') return { page: 'create' };
   if (path === '/mine') return { page: 'mine' };
   const secret = path.match(/^\/s\/([a-f0-9]{16})$/);
   if (secret) return { page: 'secret', id: secret[1] };

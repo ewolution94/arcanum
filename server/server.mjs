@@ -70,7 +70,7 @@ const OPEN = process.env.ARCANUM_OPEN === '1';
 const compressed = new Map();
 
 // The pages the app draws; everything else under /s/ is a secret's id.
-const PAGES = new Set(['/', '/how', '/mine']);
+const PAGES = new Set(['/', '/new', '/how', '/mine']);
 const isSecretPage = (p) => /^\/s\/[a-f0-9]{16}$/.test(p);
 
 /** Whoever asks may create, if Access signed them in (or this is a laptop with ARCANUM_OPEN=1). */
