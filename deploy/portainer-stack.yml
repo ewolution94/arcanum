@@ -29,8 +29,8 @@ services:
       # Cloudflare Access in front of the create side, checked here too: without both of these the
       # create API answers 503 rather than opening itself to the internet. ACCESS_AUD is the AUD tag
       # of the "Arcanum" Access application (cloudflare.mjs aud arcanum | portainer.mjs env …).
-      - ACCESS_TEAM=${ACCESS_TEAM}
-      - ACCESS_AUD=${ACCESS_AUD}
+      - ACCESS_TEAM=ewolution.cloudflareaccess.com
+      - ACCESS_AUD=${ACCESS_AUD:-}
     volumes:
       # The locked blocks (one SQLite file). Nothing in it can be read without a key that was
       # never here, and every row is cleared on the first open and swept at its deadline.
