@@ -272,6 +272,9 @@
      look A */
   --ewo-project-continuum:   light-dark(#9c4f12, #f4a259);
   --ewo-project-continuum-2: light-dark(#2f4f91, #93b4ff);
+  /* Arcanum: the wax of its seal, and the look's softer ink as the second. */
+  --ewo-project-arcanum:   light-dark(#8e2b26, #b5423a);
+  --ewo-project-arcanum-2: light-dark(#675f54, #a39c8f);
 }
 
 [data-ewo-project='clinch']  { --ewo-accent: var(--ewo-project-clinch);  --ewo-accent-2: var(--ewo-project-clinch-2); }
@@ -303,6 +306,7 @@
 [data-ewo-project='wichtle'] { --ewo-accent: var(--ewo-project-wichtle); --ewo-accent-2: var(--ewo-project-wichtle-2); }
 [data-ewo-project='werkling'] { --ewo-accent: var(--ewo-project-werkling); --ewo-accent-2: var(--ewo-project-werkling-2); }
 [data-ewo-project='continuum'] { --ewo-accent: var(--ewo-project-continuum); --ewo-accent-2: var(--ewo-project-continuum-2); }
+[data-ewo-project='arcanum'] { --ewo-accent: var(--ewo-project-arcanum); --ewo-accent-2: var(--ewo-project-arcanum-2); }
 [data-ewo-project='cantina'],
 [data-ewo-project='census'],
 [data-ewo-project='landing'] { --ewo-accent: var(--ewo-fg-2); --ewo-accent-2: var(--ewo-fg); }

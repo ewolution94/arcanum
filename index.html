@@ -9,11 +9,33 @@
       content="Send a password once. Your browser locks it, the key rides in the link, and the first open deletes it."
     />
     <link rel="canonical" href="https://arcanum.ewolution.cloud/" />
+    <!-- A secret link pasted into a chat gets this card. The unfurler only GETs the page, and
+         opening a secret takes a POST, so no preview bot can spend somebody's link. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Arcanum" />
+    <meta property="og:title" content="Arcanum" />
+    <meta
+      property="og:description"
+      content="Send a password once: the link opens a single time, and the key never reaches us."
+    />
+    <meta property="og:url" content="https://arcanum.ewolution.cloud/" />
+    <meta property="og:image" content="https://arcanum.ewolution.cloud/og.png?v=1" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Arcanum: a sealed secret, its link shown with the key after the # in wax red."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f2eee5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Arcanum" />
+    <!-- No service worker, on purpose: the app promises that nothing is kept, and a cache that
+         could ever hold a read page would make a liar of it. There is nothing to use offline. -->
     <!-- A secret's address says nothing, but it has no business in anyone's preview card either. -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
