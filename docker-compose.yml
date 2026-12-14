@@ -1,0 +1,17 @@
+# For building and running the image on this machine. The NAS runs deploy/portainer-stack.yml,
+# which pulls the image CI published instead of building anything.
+services:
+  arcanum:
+    build: .
+    image: arcanum:local
+    ports:
+      - "8100:8080"
+    environment:
+      - TZ=Europe/Berlin
+      # No Cloudflare Access on a laptop: open the create side on purpose.
+      - ARCANUM_OPEN=1
+    volumes:
+      - arcanum-data:/data
+
+volumes:
+  arcanum-data:

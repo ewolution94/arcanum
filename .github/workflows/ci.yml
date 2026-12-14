@@ -1,0 +1,92 @@
+name: CI
+
+# Runs on pull requests, and is the gate docker-publish.yml calls before it publishes
+# anything, so the checks guarding a PR and the checks guarding a deploy can't drift apart.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Matches the Dockerfile.
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # The built page served by the real production server: a secret sealed, read once, and gone
+      # the second time — and the create side shut when Cloudflare Access is not configured.
+      - name: Smoke test the production server
+        run: |
+          base=http://127.0.0.1:8199
+          export ARCANUM_DATA=$(mktemp -d)
+
+          # First without ARCANUM_OPEN: the create side must refuse to work at all.
+          PORT=8199 node server/server.mjs &
+          shut=$!
+          for _ in $(seq 1 20); do curl -sf $base/healthz && break; sleep 0.5; done
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST $base/api/secrets -H 'content-type: application/json' -d '{}')
+          test "$code" = "503" || { echo "the create side answered $code with no Access configured"; exit 1; }
+          kill $shut
+
+          ARCANUM_OPEN=1 PORT=8199 node server/server.mjs &
+          server=$!
+          for _ in $(seq 1 20); do curl -sf $base/healthz && break; sleep 0.5; done
+          curl -sf $base/ | grep -q '<title>Arcanum</title>'
+          node --input-type=module -e "
+            const call = async (method, path, body) => {
+              const res = await fetch('$base' + path, {
+                method,
+                headers: body ? { 'content-type': 'application/json' } : undefined,
+                body: body ? JSON.stringify(body) : undefined,
+              });
+              return { status: res.status, body: await res.json().catch(() => null) };
+            };
+            const blob = Buffer.from('locked').toString('base64');
+            const iv = Buffer.alloc(12, 7).toString('base64');
+            const made = await call('POST', '/api/secrets', { blob, iv, span: 'day' });
+            if (made.status !== 201) throw new Error('could not seal: ' + made.status);
+
+            const page = await (await fetch('$base/s/' + made.body.id)).text();
+            if (!page.includes('<title>Arcanum</title>')) throw new Error('the read page did not render');
+
+            const head = await call('GET', '/api/s/' + made.body.id);
+            if (head.body.state !== 'sealed') throw new Error('a fresh secret was not sealed');
+
+            const open = await call('POST', '/api/s/' + made.body.id + '/open');
+            if (open.body.blob !== blob) throw new Error('the block did not come back');
+
+            const again = await call('POST', '/api/s/' + made.body.id + '/open');
+            if (again.status !== 404) throw new Error('a spent link opened twice');
+
+            const never = await call('GET', '/api/s/' + '0'.repeat(16));
+            const spent = await call('GET', '/api/s/' + made.body.id);
+            if (JSON.stringify(never) !== JSON.stringify(spent)) throw new Error('spent and never-existed can be told apart');
+
+            console.log('smoke test passed');
+          "
+          kill $server

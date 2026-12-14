@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="Arcanum">
+  <rect width="80" height="80" rx="18" fill="#f2eee5"/>
+  <path d="M40 12C52.5 12 62.5 18 68.5 28.5 74.5 39 74.5 51 68.5 61 62.5 71 52.5 76 40 76 27.5 76 17.5 71 11.5 61 5.5 51 5.5 39 11.5 28.5 17.5 18 27.5 12 40 12Z" fill="#8e2b26" transform="translate(0 -4)"/>
+  <path d="M40 19c9.6 0 17.4 4.8 22.2 12.8 4.8 8 4.8 20.4 0 28.4C57.4 68.2 49.6 73 40 73s-17.4-4.8-22.2-12.8c-4.8-8-4.8-20.4 0-28.4C22.6 23.8 30.4 19 40 19Z" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.6" transform="translate(0 -4)"/>
+  <text x="40" y="50" text-anchor="middle" fill="#fcf6ec" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="600">A</text>
+</svg>

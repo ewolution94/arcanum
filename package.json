@@ -1,0 +1,27 @@
+{
+  "name": "arcanum",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Arcanum: send a password once. The browser locks it, the key rides in the link's fragment, and the first open deletes it.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/server.mjs",
+    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/spectral": "^5.3.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@tsconfig/svelte": "^5.0.8",
+    "svelte": "^5.57.1",
+    "svelte-check": "^4.7.6",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.2"
+  }
+}

@@ -1,0 +1,34 @@
+/* Four places: the create page, a secret, the explainer and your own list. Nothing else. */
+
+export type Route =
+  | { page: 'create' }
+  | { page: 'secret'; id: string }
+  | { page: 'how' }
+  | { page: 'mine' }
+  | { page: 'lost' };
+
+function parse(path: string): Route {
+  if (path === '/') return { page: 'create' };
+  if (path === '/how') return { page: 'how' };
+  if (path === '/mine') return { page: 'mine' };
+  const secret = path.match(/^\/s\/([a-f0-9]{16})$/);
+  if (secret) return { page: 'secret', id: secret[1] };
+  return { page: 'lost' };
+}
+
+class Router {
+  route = $state<Route>(parse(location.pathname));
+
+  constructor() {
+    addEventListener('popstate', () => (this.route = parse(location.pathname)));
+  }
+
+  /** The fragment is dropped on every move: a key never follows you to another page. */
+  go(path: string) {
+    history.pushState(null, '', path);
+    this.route = parse(path);
+    scrollTo(0, 0);
+  }
+}
+
+export const router = new Router();

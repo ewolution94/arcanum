@@ -1,0 +1,593 @@
+/* Arcanum, look A: Siegel — paper, ink and a drop of wax (plans/arcanum/siegel.html, the user's
+   pick, 2026-12-14). Sealing stamps the wax; the reader breaks it; from then on it lies in two
+   pieces. The look carries the rule the app stands on: a seal works once.
+
+   Spectral for everything you read, Geist for the controls, Geist Mono for the secret itself.
+   Every colour is one --m-* property as a light-dark() pair, and Folio's tokens follow from them,
+   so the shared elements (field, button, segmented, switch, badge, toaster) wear the look too. */
+
+@import '../vendor/ewo/tokens/index.css';
+@import '../vendor/ewo/tokens/base.css';
+@import '@fontsource/spectral/400.css';
+@import '@fontsource/spectral/500.css';
+@import '@fontsource/spectral/600.css';
+
+:root {
+  color-scheme: light dark;
+  --m-body: 'Spectral', Georgia, 'Times New Roman', serif;
+  --m-ui: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --m-bg: light-dark(#f2eee5, #16181d);
+  --m-bar: light-dark(#f7f4ec, #1b1e24);
+  --m-well: light-dark(#fbf9f4, #20242b);
+  --m-ink: light-dark(#1d1a16, #ece7dc);
+  --m-ink-2: light-dark(#4b453c, #b9b2a5);
+  --m-ink-3: light-dark(#675f54, #a39c8f);
+  --m-line: light-dark(rgb(29 26 22 / 0.13), rgb(236 231 220 / 0.13));
+  --m-line-strong: light-dark(rgb(29 26 22 / 0.18), rgb(236 231 220 / 0.2));
+  /* The wax. Dark lifts it a shade so the cream monogram still clears 4.5:1 on it (5.11; light 7.74). */
+  --m-wax: light-dark(#8e2b26, #b5423a);
+  --m-wax-ink: light-dark(#fcf6ec, #fdf5ec);
+  --m-wax-text: light-dark(#8e2b26, #d9796f);
+  --m-wax-dim: light-dark(#c6b3aa, #5f514c);
+  --m-ok: light-dark(#3d6b4a, #7fb58c);
+  --m-sunk: light-dark(#e8e1d2, #14171b);
+  --m-r: 8px;
+
+  /* Folio's tokens, from the look's own. */
+  --ewo-sans: var(--m-ui);
+  --ewo-bg: var(--m-well);
+  --ewo-bg-raised: var(--m-bar);
+  --ewo-bg-sunk: var(--m-sunk);
+  --ewo-fg: var(--m-ink);
+  --ewo-fg-2: var(--m-ink-2);
+  --ewo-fg-3: var(--m-ink-3);
+  --ewo-line: var(--m-line);
+  --ewo-line-strong: var(--m-line-strong);
+  --ewo-fill: color-mix(in srgb, var(--m-ink) 4%, transparent);
+  --ewo-fill-2: color-mix(in srgb, var(--m-ink) 7%, transparent);
+  --ewo-fill-3: color-mix(in srgb, var(--m-ink) 11%, transparent);
+  --ewo-accent: var(--m-wax);
+  --ewo-accent-ink: var(--m-wax-ink);
+  /* Folio's primary button takes --ewo-invert, and here the one main action is the seal itself. */
+  --ewo-invert: var(--m-wax);
+  --ewo-invert-ink: var(--m-wax-ink);
+  --ewo-focus: 2px solid var(--m-wax);
+  --ewo-radius: var(--m-r);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--m-bg);
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+code,
+pre,
+.mono {
+  font-family: var(--ewo-mono);
+}
+
+a {
+  color: var(--m-wax-text);
+  text-underline-offset: 2px;
+}
+
+/* The app's own frame ───────────────────────────────────────────── */
+
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex: none;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px max(18px, env(safe-area-inset-left, 0px)) 8px max(18px, env(safe-area-inset-right, 0px));
+  background: var(--m-bar);
+  border-bottom: 1px solid var(--m-line);
+}
+
+.wordmark {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-family: var(--m-body);
+  cursor: pointer;
+}
+
+.bar .right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The two switches keep their size; it is the words that give way on a narrow screen. */
+.bar .right ewo-segmented,
+.bar .right ewo-button[icon] {
+  flex: none;
+}
+
+.bar .narrow {
+  display: none;
+}
+
+@media (width < 560px) {
+  .bar {
+    gap: 6px;
+    padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px));
+  }
+  .bar .right {
+    gap: 2px;
+  }
+  .bar .wide {
+    display: none;
+  }
+  .bar .narrow {
+    display: inline;
+  }
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 28px;
+  padding: 40px max(18px, env(safe-area-inset-left, 0px)) 64px;
+}
+
+.main.mid {
+  align-content: center;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 620px;
+  display: grid;
+  gap: 20px;
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.card.narrow {
+  max-width: 420px;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+.lead {
+  color: var(--m-ink-2);
+  font-size: 15.5px;
+  max-width: 48ch;
+}
+
+.sheet .lead {
+  max-width: 56ch;
+}
+
+/* In the explainer the opening paragraph is part of the column, not a narrow stand-first. */
+.doc .lead {
+  max-width: none;
+  font-size: 16.5px;
+}
+
+.meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-family: var(--m-ui);
+  font-size: 12.5px;
+  color: var(--m-ink-3);
+  max-width: 46ch;
+}
+
+.meta.strong {
+  color: var(--m-ink-2);
+}
+
+.note {
+  font-family: var(--m-ui);
+  font-size: 12.5px;
+  color: var(--m-ink-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.card .row {
+  justify-content: center;
+}
+
+/* Folio's elements, tuned ───────────────────────────────────────── */
+
+ewo-field,
+ewo-segmented[stretch] {
+  width: 100%;
+}
+
+ewo-field.mono::part(control) {
+  font-family: var(--ewo-mono);
+}
+
+/* The secret, wherever it is shown ──────────────────────────────── */
+
+.plate {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  text-align: left;
+  background: var(--m-well);
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-r);
+  padding: 14px 16px;
+}
+
+.plate pre {
+  margin: 0;
+  width: 100%;
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.link {
+  width: 100%;
+  background: var(--m-well);
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-r);
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 12.5px;
+  word-break: break-all;
+  color: var(--m-ink-2);
+}
+
+.link .frag {
+  color: var(--m-wax-text);
+  font-weight: 500;
+}
+
+/* The three steps, on the create page and in the explainer ──────── */
+
+.how {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 13px;
+}
+
+.how li {
+  position: relative;
+  padding-left: 34px;
+  font-family: var(--m-ui);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--m-ink-3);
+  counter-increment: step;
+}
+
+.how li b {
+  color: var(--m-ink-2);
+  font-weight: 600;
+}
+
+.how li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--m-line-strong);
+  font-family: var(--ewo-mono);
+  font-size: 11px;
+  color: var(--m-ink-3);
+}
+
+/* The create page uses the desktop's width: form, then the steps beside it. */
+@media (min-width: 1000px) {
+  .main.split {
+    grid-template-columns: 600px 304px;
+    justify-content: center;
+    justify-items: stretch;
+    align-items: start;
+    column-gap: 44px;
+    padding-top: 48px;
+  }
+
+  .main.split .sheet {
+    max-width: none;
+  }
+
+  .main.split .aside {
+    padding-left: 26px;
+    border-left: 1px solid var(--m-line);
+  }
+}
+
+.aside {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 620px;
+}
+
+@media (max-width: 999px) {
+  .aside {
+    border-top: 1px solid var(--m-line);
+    padding-top: 22px;
+  }
+}
+
+/* The explainer page ────────────────────────────────────────────── */
+
+.doc {
+  width: 100%;
+  max-width: 660px;
+  display: grid;
+  gap: 14px;
+}
+
+.doc h2 {
+  font-size: 20px;
+  margin-top: 18px;
+}
+
+.doc p {
+  color: var(--m-ink-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  background: var(--m-well);
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-r);
+  padding: 16px 18px;
+}
+
+@media (max-width: 620px) {
+  .two {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+.two h3 {
+  font-family: var(--m-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--m-ink-3);
+}
+
+.two ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  color: var(--m-ink-2);
+  font-size: 14px;
+}
+
+/* Your own links ────────────────────────────────────────────────── */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-r);
+  background: var(--m-well);
+  overflow: hidden;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--m-line);
+  font-family: var(--m-ui);
+  font-size: 14px;
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.state {
+  flex: 0 0 136px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--m-ink-2);
+}
+
+.state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--m-wax);
+  flex: none;
+}
+
+.state.opened {
+  color: var(--m-ink-3);
+}
+
+.state.opened::before {
+  background: var(--m-ok);
+}
+
+.state.expired,
+.state.gone {
+  color: var(--m-ink-3);
+}
+
+.state.expired::before,
+.state.gone::before {
+  background: var(--m-wax-dim);
+}
+
+.list .name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list .when {
+  color: var(--m-ink-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .list li {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .list .name {
+    flex: 1 1 100%;
+    order: 0;
+    white-space: normal;
+  }
+
+  .state {
+    flex: 0 0 auto;
+    order: 1;
+  }
+
+  .list .when {
+    order: 2;
+    margin-left: auto;
+  }
+}
+
+/* The seal ──────────────────────────────────────────────────────── */
+
+.wax {
+  display: block;
+  width: 86px;
+  height: 86px;
+}
+
+.wax.sm {
+  width: 62px;
+  height: 62px;
+}
+
+.wax .w {
+  fill: var(--m-wax);
+}
+
+.wax .rim {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1.2;
+}
+
+.wax .mg {
+  fill: var(--m-wax-ink);
+  font-family: var(--m-body);
+  font-size: 30px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.wax.broken .w {
+  fill: var(--m-wax-dim);
+}
+
+/* Smaller screens ───────────────────────────────────────────────── */
+
+@media (max-width: 620px) {
+  .main {
+    padding: 26px max(16px, env(safe-area-inset-left, 0px)) 56px;
+    gap: 24px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+}

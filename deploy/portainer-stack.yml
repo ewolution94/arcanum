@@ -1,0 +1,51 @@
+# The Arcanum stack Portainer runs on the NAS.
+#
+# This is deliberately NOT the repo's docker-compose.yml. That one carries `build: .`,
+# which would make Portainer compile the app on the NAS instead of pulling the image
+# CI already published. Paste this into Portainer's stack editor (or point a
+# Git-backed stack at this file), never that one.
+#
+# Auto-updates come from the shared Watchtower stack (development/.claude/skills/portainer/watchtower/),
+# which only touches containers carrying the label below. With it, a push to `release`
+# is the entire deploy.
+
+services:
+  arcanum:
+    image: ghcr.io/ewolution94/arcanum:latest
+    container_name: arcanum
+    restart: unless-stopped
+    healthcheck:
+      # Every ~14 minutes, each container on its own interval so they never line up (plans/nas-load.md).
+      interval: 851s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    ports:
+      # The port from the registry (development/.claude/skills/portainer/ports.json).
+      - "8100:8100"
+    environment:
+      - PORT=8100
+      - TZ=Europe/Berlin
+      # Cloudflare Access in front of the create side, checked here too: without both of these the
+      # create API answers 503 rather than opening itself to the internet. ACCESS_AUD is the AUD tag
+      # of the "Arcanum" Access application (cloudflare.mjs aud arcanum | portainer.mjs env …).
+      - ACCESS_TEAM=${ACCESS_TEAM}
+      - ACCESS_AUD=${ACCESS_AUD}
+    volumes:
+      # The locked blocks (one SQLite file). Nothing in it can be read without a key that was
+      # never here, and every row is cleared on the first open and swept at its deadline.
+      - arcanum-data:/data
+    networks:
+      - ewolution
+    labels:
+      # The opt-in the shared Watchtower looks for (it runs with
+      # WATCHTOWER_LABEL_ENABLE=true, so unlabelled containers are never touched).
+      - "com.centurylinklabs.watchtower.enable=true"
+
+volumes:
+  arcanum-data:
+
+networks:
+  # The shared network, so the stack sits beside the others. Arcanum talks to nothing on it.
+  ewolution:
+    external: true
