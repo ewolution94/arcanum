@@ -15,7 +15,9 @@
 <div class="page">
   <Header {creator} />
   {#if route.page === 'create'}
-    <Create />
+    {#key router.nonce}
+      <Create />
+    {/key}
   {:else if route.page === 'secret'}
     <Secret id={route.id} />
   {:else if route.page === 'how'}

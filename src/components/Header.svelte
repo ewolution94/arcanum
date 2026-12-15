@@ -14,6 +14,9 @@
   <button class="wordmark" onclick={() => router.go('/')} type="button">{t('app.name')}</button>
   <div class="right">
     {#if creator}
+      <ewo-button size="sm" variant="quiet" onclick={() => router.go('/')}>
+        <span class="wide">{t('nav.new')}</span><span class="narrow">{t('nav.newShort')}</span>
+      </ewo-button>
       <ewo-button size="sm" variant="quiet" onclick={() => router.go('/mine')}>
         <span class="wide">{t('nav.mine')}</span><span class="narrow">{t('nav.mineShort')}</span>{mine.waiting
           ? ` (${mine.waiting})`

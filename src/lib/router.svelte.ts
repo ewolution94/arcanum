@@ -23,6 +23,9 @@ function parse(path: string): Route {
 
 class Router {
   route = $state<Route>(parse(location.pathname));
+  /* Bumped on every move, so a page can be keyed on it and start over when you ask for it again —
+     "New secret" on the create page itself has to give a blank form, not leave a sealed one up. */
+  nonce = $state(0);
 
   constructor() {
     addEventListener('popstate', () => (this.route = parse(location.pathname)));
@@ -32,6 +35,7 @@ class Router {
   go(path: string) {
     history.pushState(null, '', path);
     this.route = parse(path);
+    this.nonce += 1;
     scrollTo(0, 0);
   }
 }
