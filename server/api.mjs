@@ -4,7 +4,10 @@
 //
 //   POST   /api/secrets      make one      (behind Access)
 //   POST   /api/status       your own list (behind Access, and only with each secret's owner token)
-//   DELETE /api/s/<id>       take one back (behind Access, owner token)
+//   POST /api/withdraw       take one back (behind Access, owner token)
+//
+// Everything a reader needs lives under /api/s/, and nothing else does: Cloudflare Access guards
+// the whole host and lets that prefix through, so an owner-only route must not sit inside it.
 //   GET    /api/s/<id>       sealed or gone, and whether it wants a passphrase   (open)
 //   POST   /api/s/<id>/open  hand the block over and clear it                    (open)
 //
@@ -152,15 +155,17 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
     return json(res, 200, { items: out });
   }
 
-  async function drop(req, res, secret) {
+  async function drop(req, res) {
     let body;
     try {
       body = JSON.parse((await readBody(req, 4096)).toString('utf8'));
     } catch {
       return json(res, 400, { error: 'bad request' });
     }
-    if (typeof body?.owner !== 'string') return json(res, 400, { error: 'bad request' });
-    const gone = store.drop(secret, ownerHash(body.owner));
+    if (typeof body?.owner !== 'string' || !/^[a-f0-9]{16}$/.test(body?.id ?? '')) {
+      return json(res, 400, { error: 'bad request' });
+    }
+    const gone = store.drop(body.id, ownerHash(body.owner));
     return json(res, gone ? 200 : 404, { state: 'gone' });
   }
 
@@ -191,6 +196,11 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
       await status(req, res);
       return true;
     }
+    if (pathname === '/api/withdraw' && req.method === 'POST') {
+      if (guard()) return true;
+      await drop(req, res);
+      return true;
+    }
     const one = pathname.match(/^\/api\/s\/([a-f0-9]{16})(\/open)?$/);
     if (one) {
       const [, secret, opening] = one;
@@ -200,11 +210,6 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
       }
       if (!opening && req.method === 'GET') {
         head(req, res, secret);
-        return true;
-      }
-      if (!opening && req.method === 'DELETE') {
-        if (guard()) return true;
-        await drop(req, res, secret);
         return true;
       }
     }

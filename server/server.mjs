@@ -70,7 +70,7 @@ const OPEN = process.env.ARCANUM_OPEN === '1';
 const compressed = new Map();
 
 // The pages the app draws; everything else under /s/ is a secret's id.
-const PAGES = new Set(['/', '/new', '/how', '/mine']);
+const PAGES = new Set(['/', '/how', '/mine']);
 const isSecretPage = (p) => /^\/s\/[a-f0-9]{16}$/.test(p);
 
 /** Whoever asks may create, if Access signed them in (or this is a laptop with ARCANUM_OPEN=1). */
@@ -131,7 +131,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/')) {
-      const needsAccess = pathname === '/api/secrets' || pathname === '/api/status' || req.method === 'DELETE';
+      const needsAccess = pathname === '/api/secrets' || pathname === '/api/status' || pathname === '/api/withdraw';
       if (needsAccess && !access && !OPEN) {
         res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(JSON.stringify({ error: 'the create side is not configured' }));

@@ -115,7 +115,7 @@
     <p>{c.who}</p>
 
     <div class="row" style="margin-top:22px">
-      <ewo-button variant="primary" size="lg" onclick={() => router.go('/new')}>{t('nav.new')}</ewo-button>
+      <ewo-button variant="quiet" onclick={() => router.go('/')}>{t('nav.new')}</ewo-button>
     </div>
   </article>
 </main>

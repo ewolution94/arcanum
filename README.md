@@ -60,6 +60,15 @@ server, then publishes `ghcr.io/ewolution94/arcanum:latest`, and the shared Watc
 the NAS stack. The stack is `deploy/portainer-stack.yml` (port 8100, the `ewolution` network, the
 `/data` volume).
 
+Cloudflare Access guards the **whole host**, and a second "Arcanum icons" application lets the
+reader's paths through: `/s/*`, `/api/s/*`, `/assets/*`, `/how`, `/healthz` and the static files at
+the root (`boot.js`, `icon.svg`, `manifest.webmanifest`, `og.png`, `icons/*`, `favicon.svg`). It is
+that way round on purpose: the owner meets the login on the page they came for, and a path nobody
+remembered to open is a path nobody can reach without signing in. **A new file served from the root,
+or a new route a reader needs, has to be added to that bypass** (`cloudflare.mjs bypass`), or
+readers will meet a login instead of their secret. Owner-only routes must stay out of `/api/s/`,
+which is why taking a secret back is `POST /api/withdraw`.
+
 `ACCESS_TEAM` and `ACCESS_AUD` come from the stack's environment, never from git. Without both of
 them the create side answers 503 rather than opening itself to the internet; `ARCANUM_OPEN=1`
 is the deliberate way around that, for a laptop.

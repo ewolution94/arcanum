@@ -10,7 +10,7 @@ async function serve({ mayCreate = true } = {}) {
   const api = createApi({ store });
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
-    const needsAccess = url.pathname === '/api/secrets' || url.pathname === '/api/status' || req.method === 'DELETE';
+    const needsAccess = url.pathname === '/api/secrets' || url.pathname === '/api/status' || url.pathname === '/api/withdraw';
     if (!(await api.handle(req, res, url, { mayCreate: needsAccess && mayCreate }))) {
       res.writeHead(404);
       res.end();
@@ -145,7 +145,14 @@ test('the passphrase flag reaches the reader, and the salt never does', async ()
 test('the sender takes one back before anyone reads it', async () => {
   const s = await serve();
   const made = await s.call('POST', '/api/secrets', SEALED);
-  assert.equal((await s.call('DELETE', `/api/s/${made.body.id}`, { owner: made.body.owner })).status, 200);
+  assert.equal((await s.call('POST', '/api/withdraw', { id: made.body.id, owner: made.body.owner })).status, 200);
   assert.equal((await s.call('GET', `/api/s/${made.body.id}`)).status, 404);
+  await s.close();
+});
+
+test('taking one back is not under the prefix the edge opens to readers', async () => {
+  // /api/s/* is bypassed at Cloudflare, so an owner-only route there would have no guard at all.
+  const s = await serve({ mayCreate: false });
+  assert.equal((await s.call('POST', '/api/withdraw', { id: '0'.repeat(16), owner: 'x' })).status, 403);
   await s.close();
 });

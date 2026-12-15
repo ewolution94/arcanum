@@ -48,10 +48,11 @@ export async function status(items: { id: string; owner: string }[]): Promise<St
   return (await json(res))?.items ?? [];
 }
 
+/* Not under /api/s/: that prefix is open to readers at the edge, and this is the owner's alone. */
 export async function withdraw(id: string, owner: string): Promise<void> {
-  await fetch(`/api/s/${id}`, {
-    method: 'DELETE',
+  await fetch('/api/withdraw', {
+    method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ owner }),
+    body: JSON.stringify({ id, owner }),
   });
 }
