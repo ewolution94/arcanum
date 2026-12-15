@@ -149,6 +149,19 @@ a {
   gap: 8px;
 }
 
+/* The page you are on, pressed into the bar like the selected segment of the control beside it.
+   A rule from here beats the element's own :host styles, which is how a quiet button is restyled
+   without a variant of its own. */
+.bar ewo-button[aria-current='page'] {
+  /* Mixed from the ink, so it lifts off the bar the same way in both themes, like the selected
+     segment of the control beside it: a wash of the writing, not a shade of the paper. */
+  --_bg: color-mix(in srgb, var(--m-ink) 10%, transparent);
+  --_bg-hover: color-mix(in srgb, var(--m-ink) 13%, transparent);
+  --_line: var(--m-line);
+  color: var(--m-ink);
+  cursor: default;
+}
+
 /* The two switches keep their size; it is the words that give way on a narrow screen. */
 .bar .right ewo-segmented,
 .bar .right ewo-button[icon] {

@@ -8,22 +8,26 @@
 
   let { creator = false }: { creator?: boolean } = $props();
   const lang = $derived(i18n.choice === 'de' ? 'de' : 'en');
+  /* Which of the three you are on. Styled from app.css, since Folio's button has no state of its
+     own for it; aria-current rides along for anything that reads the bar rather than looks at it. */
+  const here = $derived(router.route.page);
+  const on = (page: string) => (here === page ? 'page' : undefined);
 </script>
 
 <header class="bar">
   <button class="wordmark" onclick={() => router.go('/')} type="button">{t('app.name')}</button>
   <div class="right">
     {#if creator}
-      <ewo-button size="sm" variant="quiet" onclick={() => router.go('/')}>
+      <ewo-button size="sm" variant="quiet" aria-current={on('create')} onclick={() => router.go('/')}>
         <span class="wide">{t('nav.new')}</span><span class="narrow">{t('nav.newShort')}</span>
       </ewo-button>
-      <ewo-button size="sm" variant="quiet" onclick={() => router.go('/mine')}>
+      <ewo-button size="sm" variant="quiet" aria-current={on('mine')} onclick={() => router.go('/mine')}>
         <span class="wide">{t('nav.mine')}</span><span class="narrow">{t('nav.mineShort')}</span>{mine.waiting
           ? ` (${mine.waiting})`
           : ''}
       </ewo-button>
     {/if}
-    <ewo-button size="sm" variant="quiet" onclick={() => router.go('/how')}>
+    <ewo-button size="sm" variant="quiet" aria-current={on('how')} onclick={() => router.go('/how')}>
       <span class="wide">{t('nav.how')}</span><span class="narrow">{t('nav.howShort')}</span>
     </ewo-button>
     <ewo-segmented
