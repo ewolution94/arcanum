@@ -18,10 +18,10 @@ async function serve({ mayCreate = true } = {}) {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const call = async (method, path, body) => {
+  const call = async (method, path, body, headers) => {
     const res = await fetch(base + path, {
       method,
-      headers: body ? { 'content-type': 'application/json' } : undefined,
+      headers: { ...(body && { 'content-type': 'application/json' }), ...headers },
       body: body ? JSON.stringify(body) : undefined,
     });
     return { status: res.status, body: await res.json().catch(() => null) };
@@ -154,5 +154,21 @@ test('taking one back is not under the prefix the edge opens to readers', async 
   // /api/s/* is bypassed at Cloudflare, so an owner-only route there would have no guard at all.
   const s = await serve({ mayCreate: false });
   assert.equal((await s.call('POST', '/api/withdraw', { id: '0'.repeat(16), owner: 'x' })).status, 403);
+  await s.close();
+});
+
+test('behind the tunnel the limits count each caller, not the tunnel', async () => {
+  const s = await serve();
+  const from = (ip) => ({ 'cf-connecting-ip': ip });
+  for (let i = 0; i < 60; i++) assert.equal((await s.call('POST', '/api/secrets', SEALED, from('203.0.113.1'))).status, 201);
+  assert.equal((await s.call('POST', '/api/secrets', SEALED, from('203.0.113.1'))).status, 429);
+  const other = await s.call('POST', '/api/secrets', SEALED, from('203.0.113.2'));
+  assert.equal(other.status, 201, 'someone else still gets through');
+  assert.equal((await s.call('POST', '/api/secrets', SEALED)).status, 201, 'and so does the LAN, by its socket');
+
+  // One reader hammering the open route must not lock the others out of their secrets.
+  for (let i = 0; i < 120; i++) await s.call('POST', '/api/s/0000000000000000/open', undefined, from('203.0.113.3'));
+  assert.equal((await s.call('POST', '/api/s/0000000000000000/open', undefined, from('203.0.113.3'))).status, 429);
+  assert.equal((await s.call('POST', `/api/s/${other.body.id}/open`, undefined, from('203.0.113.4'))).body.state, 'open');
   await s.close();
 });

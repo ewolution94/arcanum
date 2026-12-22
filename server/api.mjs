@@ -65,7 +65,8 @@ function createLimiter({ now = Date.now } = {}) {
   const salt = randomBytes(16);
   const seen = new Map();
   const who = (req) => {
-    const address = req.socket?.remoteAddress ?? '';
+    // Behind the tunnel the socket is always cloudflared; Cloudflare's header names the caller.
+    const address = String(req.headers['cf-connecting-ip'] ?? req.socket?.remoteAddress ?? '').replace(/^::ffff:/, '');
     return createHash('sha256').update(salt).update(address).digest('base64');
   };
   return {
