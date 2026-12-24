@@ -87,6 +87,15 @@ test('the sender can take one back, and nobody else can', () => {
   store.close();
 });
 
+test('one that was opened first cannot be taken back, and still says it was opened', () => {
+  const store = openStore(':memory:');
+  const secret = make(store);
+  store.take(secret.id);
+  assert.equal(store.drop(secret.id, 'owner-hash'), false);
+  assert.equal(store.status(secret.id, 'owner-hash').state, 'opened');
+  store.close();
+});
+
 test('the sweep clears everything past its deadline, opened or not', () => {
   const store = openStore(':memory:');
   make(store, { id: 'd'.repeat(16), expires: Date.now() - 1 });

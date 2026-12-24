@@ -150,6 +150,16 @@ test('the sender takes one back before anyone reads it', async () => {
   await s.close();
 });
 
+test('taking back what somebody opened a moment ago says it was opened', async () => {
+  const s = await serve();
+  const made = await s.call('POST', '/api/secrets', SEALED);
+  await s.call('POST', `/api/s/${made.body.id}/open`);
+  const answer = await s.call('POST', '/api/withdraw', { id: made.body.id, owner: made.body.owner });
+  assert.equal(answer.body.state, 'opened');
+  assert.ok(answer.body.opened > 0);
+  await s.close();
+});
+
 test('taking one back is not under the prefix the edge opens to readers', async () => {
   // /api/s/* is bypassed at Cloudflare, so an owner-only route there would have no guard at all.
   const s = await serve({ mayCreate: false });

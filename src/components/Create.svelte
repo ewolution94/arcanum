@@ -3,8 +3,9 @@
      The link that comes out is never put in the address bar or in history: it carries the key. */
   import { t } from '../lib/i18n.svelte.ts';
   import { seal, makePassword } from '../lib/crypto.ts';
-  import { make, type Span } from '../lib/api.ts';
+  import { make, SignedOut, type Span } from '../lib/api.ts';
   import { mine } from '../lib/mine.svelte.ts';
+  import { copyOr } from '../lib/copy.ts';
   import { router } from '../lib/router.svelte.ts';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import Steps from './Steps.svelte';
@@ -21,17 +22,24 @@
   let error = $state('');
   let link = $state('');
   let hadPass = $state(false);
+  let passError = $state('');
   let copied = $state(false);
+  let shown = $state<HTMLElement>();
 
   async function go() {
     if (!secret.trim()) {
       error = t('create.empty');
       return;
     }
+    // Switched on and left empty: never a link that opens without one.
+    if (wantsPass && !passphrase.trim()) {
+      passError = t('create.passEmpty');
+      return;
+    }
     busy = true;
     error = '';
     try {
-      const sealed = await seal(secret, wantsPass && passphrase ? passphrase : null);
+      const sealed = await seal(secret, wantsPass ? passphrase : null);
       const made = await make({ blob: sealed.blob, iv: sealed.iv, pass: sealed.pass, span });
       mine.add({ id: made.id, owner: made.owner, name: name.trim(), created: Date.now(), expires: made.expires });
       link = `${location.origin}/s/${made.id}#k=${sealed.fragment}`;
@@ -40,22 +48,18 @@
       secret = '';
       passphrase = '';
       name = '';
-    } catch {
-      error = t('create.failed');
+    } catch (e) {
+      error = t(e instanceof SignedOut ? 'signedOut' : 'create.failed');
     } finally {
       busy = false;
     }
   }
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      copied = true;
-      toast(t('ready.copied'));
-      setTimeout(() => (copied = false), 2000);
-    } catch {
-      /* A browser that refuses the clipboard: the link is on screen to select. */
-    }
+    if (!(await copyOr(link, shown))) return toast(t('copy.refused'));
+    copied = true;
+    toast(t('ready.copied'));
+    setTimeout(() => (copied = false), 2000);
   }
 
   function again() {
@@ -78,7 +82,7 @@
       <Wax small />
       <h1>{t('ready.h1')}</h1>
       <p class="lead">{t('ready.lead')}</p>
-      <p class="link">{head}<span class="frag">{frag}</span></p>
+      <p class="link" bind:this={shown}>{head}<span class="frag">{frag}</span></p>
       <div class="row">
         <ewo-button variant="primary" size="lg" onclick={copy}>
           {copied ? t('ready.copied') : t('ready.copy')}
@@ -149,7 +153,10 @@
       <ewo-switch
         row
         checked={wantsPass}
-        onchange={(e: CustomEvent<{ checked: boolean }>) => (wantsPass = e.detail.checked)}
+        onchange={(e: CustomEvent<{ checked: boolean }>) => {
+          wantsPass = e.detail.checked;
+          passError = '';
+        }}
       >
         {t('create.pass')}
         <span slot="hint">{t('create.passHint')}</span>
@@ -160,7 +167,11 @@
           label={t('create.passLabel')}
           value={passphrase}
           autocomplete="off"
-          oninput={(e: CustomEvent<{ value: string }>) => (passphrase = e.detail.value)}
+          error={passError || undefined}
+          oninput={(e: CustomEvent<{ value: string }>) => {
+            passphrase = e.detail.value;
+            passError = '';
+          }}
         ></ewo-field>
       {/if}
 

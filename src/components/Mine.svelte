@@ -5,8 +5,11 @@
   import { t } from '../lib/i18n.svelte.ts';
   import { mine, type Entry } from '../lib/mine.svelte.ts';
   import { left, at } from '../lib/format.ts';
+  import { SignedOut } from '../lib/api.ts';
+  import { toast } from '../../vendor/ewo/elements/toaster.js';
 
-  onMount(() => void mine.refresh());
+  const say = (e: unknown) => toast(t(e instanceof SignedOut ? 'signedOut' : 'create.failed'));
+  onMount(() => void mine.refresh().catch(() => {})); // no answer: the list stays as it was last known
 
   const label = (e: Entry) =>
     e.state === 'opened' ? t('mine.opened') : e.state === 'expired' ? t('mine.expired') : e.state === 'gone' ? t('mine.goneState') : t('mine.sealed');
@@ -33,7 +36,7 @@
             <span class="name">{entry.name || entry.id}</span>
             <span class="when">{when(entry)}</span>
             {#if entry.state === 'sealed'}
-              <ewo-button size="sm" variant="quiet" onclick={() => mine.takeBack(entry.id)}>
+              <ewo-button size="sm" variant="quiet" onclick={() => mine.takeBack(entry.id).catch(say)}>
                 {t('mine.withdraw')}
               </ewo-button>
             {:else}

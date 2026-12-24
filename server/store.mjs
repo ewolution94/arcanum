@@ -48,9 +48,17 @@ export function openStore(file) {
     peek: db.prepare('SELECT blob, iv, pass FROM secrets WHERE id = ? AND blob IS NOT NULL AND expires > ?'),
     clear: db.prepare('UPDATE secrets SET blob = NULL, iv = NULL, opened = ? WHERE id = ? AND blob IS NOT NULL'),
     status: db.prepare('SELECT id, expires, opened, blob IS NOT NULL AS sealed FROM secrets WHERE id = ? AND owner = ?'),
-    drop: db.prepare('DELETE FROM secrets WHERE id = ? AND owner = ?'),
+    drop: db.prepare('DELETE FROM secrets WHERE id = ? AND owner = ? AND blob IS NOT NULL'),
     sweep: db.prepare('DELETE FROM secrets WHERE expires <= ?'),
     count: db.prepare('SELECT COUNT(*) AS n FROM secrets'),
+  };
+
+  // The write-ahead log still holds a cleared block until it's written back; emptying it makes "deleted" true
+  // for the disk as well. A reader in the way (busy) only puts it off to the next time.
+  const wipe = () => {
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch {}
   };
 
   return {
@@ -74,6 +82,7 @@ export function openStore(file) {
      * does a caller past the deadline — the same answer, so neither can be told from the other.
      */
     take(id, now = Date.now()) {
+      let taken;
       db.exec('BEGIN IMMEDIATE');
       try {
         const row = q.peek.get(id, now);
@@ -83,11 +92,13 @@ export function openStore(file) {
           return undefined;
         }
         db.exec('COMMIT');
-        return { blob: row.blob, iv: row.iv, pass: !!row.pass };
+        taken = { blob: row.blob, iv: row.iv, pass: !!row.pass };
       } catch (error) {
         db.exec('ROLLBACK');
         throw error;
       }
+      wipe();
+      return taken;
     },
 
     /** For the sender's own list: only with the owner token handed out when the secret was made. */
@@ -99,14 +110,18 @@ export function openStore(file) {
       return { id, state: 'sealed', expires: row.expires };
     },
 
-    /** The sender taking a secret back before anyone opens it. */
+    /** The sender taking a secret back before anyone opens it; an opened one stays, to say so. */
     drop(id, owner) {
-      return q.drop.run(id, owner).changes > 0;
+      const dropped = q.drop.run(id, owner).changes > 0;
+      if (dropped) wipe();
+      return dropped;
     },
 
     /** Everything past its deadline, opened or not. */
     sweep(now = Date.now()) {
-      return q.sweep.run(now).changes;
+      const { changes } = q.sweep.run(now);
+      if (changes) wipe();
+      return changes;
     },
 
     count() {

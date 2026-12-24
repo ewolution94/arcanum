@@ -166,8 +166,11 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
     if (typeof body?.owner !== 'string' || !/^[a-f0-9]{16}$/.test(body?.id ?? '')) {
       return json(res, 400, { error: 'bad request' });
     }
-    const gone = store.drop(body.id, ownerHash(body.owner));
-    return json(res, gone ? 200 : 404, { state: 'gone' });
+    const owner = ownerHash(body.owner);
+    store.drop(body.id, owner);
+    // Someone was faster: the sender has to hear that, not that it was taken back.
+    const row = store.status(body.id, owner, now());
+    return json(res, 200, row?.state === 'opened' ? row : { state: 'gone' });
   }
 
   /**

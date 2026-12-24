@@ -21,6 +21,8 @@ Cloudflare Access; opening one needs nothing at all — whoever holds the link, 
    transaction, so of two readers racing exactly one gets the block. Everyone after that, and
    everyone past the deadline, gets the same `{ state: 'gone' }` — the page cannot be used to work
    out which happened.
+   Afterwards the write-ahead log is emptied, so the block is off the disk too. The page calls a secret
+   gone only when the server says so; a dropped line or a restart is asked again.
 4. **The browser unlocks it.** A wrong passphrase is retried against the block already in that tab:
    the one copy left is on the open page, which is why it says not to close it.
 
@@ -50,6 +52,7 @@ npm run dev      # the page on :8110, the API in the same process
 npm run check    # svelte-check
 npm test         # unit tests: the store, the API, the crypto round trip
 npm run build    # dist/
+node ../folio/e2e/run.mjs arcanum   # Folio's shared browser checks and tests/e2e/app.mjs (local only)
 npm run vendor   # re-vendor Folio (run `npm run vendor -- arcanum` in folio/ instead)
 ```
 

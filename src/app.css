@@ -204,6 +204,13 @@ a {
   }
 }
 
+/* No room for all of them on the narrowest phones: the wordmark leads to a new secret as well. */
+@media (width < 375px) {
+  .bar .new {
+    display: none;
+  }
+}
+
 .main {
   flex: 1;
   display: grid;
@@ -296,6 +303,8 @@ ewo-segmented[stretch] {
 }
 
 ewo-field.mono::part(control) {
+  width: 0; /* else a text area asks for its 20 columns, too many beside Generate at 320 px */
+  flex: 1;
   font-family: var(--ewo-mono);
 }
 

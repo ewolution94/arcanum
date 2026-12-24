@@ -10,6 +10,9 @@ export const en = {
   'nav.mineShort': 'Links',
   'nav.new': 'New secret',
   'nav.newShort': 'New',
+  'nav.language': 'Language',
+  'nav.light': 'Light',
+  'nav.dark': 'Dark',
 
   'create.h1': 'Send a password, once.',
   'create.lead':
@@ -32,6 +35,9 @@ export const en = {
   'create.note': 'Opens once · nothing we can read',
   'create.empty': 'Write something first.',
   'create.failed': 'That did not go through. Try again.',
+  'create.passEmpty': 'Type a passphrase, or switch it off.',
+  'signedOut': 'Your sign-in ran out. Open Arcanum in a new tab to sign in, then try again here.',
+  'copy.refused': 'The browser would not copy it. It is marked now, so you can.',
 
   'how.1b': 'Your browser makes the key',
   'how.1': ' and locks the secret with it. The key travels in the link after the #, the one part of a web address a browser never sends to a server.',
@@ -57,6 +63,9 @@ export const en = {
   'read.passHint': 'The sender set one. They will have sent it to you another way.',
   'read.wrong': 'That passphrase does not open it. The locked secret is still in this tab — try again without closing it.',
   'read.broken': 'This link is damaged. Ask the sender for a new one.',
+  'read.passEmpty': 'Type the passphrase first. The seal is still whole.',
+  'read.waiting': 'No answer yet. Trying again…',
+  'read.failed': 'No answer. Check your connection and press again.',
   'read.meta': 'Opens once, and then it is gone',
   'read.left': 'left',
 
@@ -103,6 +112,9 @@ export const de: Partial<Record<keyof typeof en, string>> = {
   'nav.mineShort': 'Links',
   'nav.new': 'Neues Geheimnis',
   'nav.newShort': 'Neu',
+  'nav.language': 'Sprache',
+  'nav.light': 'Hell',
+  'nav.dark': 'Dunkel',
 
   'create.h1': 'Ein Passwort verschicken. Einmal.',
   'create.lead':
@@ -125,6 +137,9 @@ export const de: Partial<Record<keyof typeof en, string>> = {
   'create.note': 'Öffnet einmal · nichts, das wir lesen können',
   'create.empty': 'Erst etwas hineinschreiben.',
   'create.failed': 'Das ist nicht durchgegangen. Noch einmal versuchen.',
+  'create.passEmpty': 'Eine Passphrase eintippen oder ausschalten.',
+  'signedOut': 'Deine Anmeldung ist abgelaufen. Arcanum in einem neuen Tab öffnen und anmelden, dann hier noch einmal versuchen.',
+  'copy.refused': 'Der Browser wollte es nicht kopieren. Es ist jetzt markiert, dann geht es von Hand.',
 
   'how.1b': 'Dein Browser erzeugt den Schlüssel',
   'how.1': ' und verschließt das Geheimnis damit. Der Schlüssel reist im Link hinter dem # — dem einen Teil einer Adresse, den ein Browser nie an einen Server schickt.',
@@ -151,6 +166,9 @@ export const de: Partial<Record<keyof typeof en, string>> = {
   'read.passHint': 'Die sendende Person hat eine gesetzt und sie dir auf einem anderen Weg geschickt.',
   'read.wrong': 'Diese Passphrase öffnet es nicht. Das verschlossene Geheimnis liegt noch in diesem Tab — noch einmal versuchen, ohne ihn zu schließen.',
   'read.broken': 'Dieser Link ist beschädigt. Nach einem neuen fragen.',
+  'read.passEmpty': 'Erst die Passphrase eintippen. Das Siegel ist noch ganz.',
+  'read.waiting': 'Noch keine Antwort. Neuer Versuch…',
+  'read.failed': 'Keine Antwort. Verbindung prüfen und noch einmal drücken.',
   'read.meta': 'Öffnet einmal, dann ist es weg',
   'read.left': 'übrig',
 

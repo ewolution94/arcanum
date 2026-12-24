@@ -1,13 +1,13 @@
 <script lang="ts">
   /* Only the primary ways out: the explainer, your own list, and the two switches
      (learnings/ui-preferences.md — the header carries only the primary actions). */
-  import { t, i18n, setLanguage } from '../lib/i18n.svelte.ts';
+  import { t, locale, setLanguage } from '../lib/i18n.svelte.ts';
   import { theme } from '../lib/theme.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { mine } from '../lib/mine.svelte.ts';
 
   let { creator = false }: { creator?: boolean } = $props();
-  const lang = $derived(i18n.choice === 'de' ? 'de' : 'en');
+  const lang = $derived(locale());
   /* Which of the three you are on. Styled from app.css, since Folio's button has no state of its
      own for it; aria-current rides along for anything that reads the bar rather than looks at it. */
   const here = $derived(router.route.page);
@@ -18,7 +18,7 @@
   <button class="wordmark" onclick={() => router.go('/')} type="button">{t('app.name')}</button>
   <div class="right">
     {#if creator}
-      <ewo-button size="sm" variant="quiet" aria-current={on('create')} onclick={() => router.go('/')}>
+      <ewo-button class="new" size="sm" variant="quiet" aria-current={on('create')} onclick={() => router.go('/')}>
         <span class="wide">{t('nav.new')}</span><span class="narrow">{t('nav.newShort')}</span>
       </ewo-button>
       <ewo-button size="sm" variant="quiet" aria-current={on('mine')} onclick={() => router.go('/mine')}>
@@ -33,7 +33,7 @@
     <ewo-segmented
       size="sm"
       value={lang}
-      label="Language"
+      label={t('nav.language')}
       onchange={(e: CustomEvent<{ value: string }>) => setLanguage(e.detail.value as 'en' | 'de')}
     >
       <option value="en">EN</option>
@@ -43,7 +43,7 @@
       size="sm"
       variant="quiet"
       icon
-      label={theme.resolved === 'dark' ? 'Light' : 'Dark'}
+      label={t(theme.resolved === 'dark' ? 'nav.light' : 'nav.dark')}
       onclick={() => theme.set(theme.resolved === 'dark' ? 'light' : 'dark')}
     >
       {#if theme.resolved === 'dark'}

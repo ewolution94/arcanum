@@ -80,7 +80,7 @@ async function mayCreate(req) {
   return Boolean(await access.check(req));
 }
 
-async function sendFile(req, res, file, headers = {}) {
+async function sendFile(req, res, file, headers = {}, status = 200) {
   const info = await stat(file).catch(() => null);
   if (!info?.isFile()) return false;
   const ext = path.extname(file);
@@ -91,7 +91,7 @@ async function sendFile(req, res, file, headers = {}) {
     'content-type': MIME[ext] ?? 'application/octet-stream',
     etag,
   };
-  if (req.headers['if-none-match'] === etag) {
+  if (status === 200 && req.headers['if-none-match'] === etag) {
     res.writeHead(304, base);
     res.end();
     return true;
@@ -110,11 +110,11 @@ async function sendFile(req, res, file, headers = {}) {
       body = { etag, data: zlib.gzipSync(Buffer.concat(chunks), { level: 7 }) };
       compressed.set(file, body);
     }
-    res.writeHead(200, { ...base, 'content-encoding': 'gzip', 'content-length': body.data.length, vary: 'accept-encoding' });
+    res.writeHead(status, { ...base, 'content-encoding': 'gzip', 'content-length': body.data.length, vary: 'accept-encoding' });
     res.end(req.method === 'HEAD' ? undefined : body.data);
     return true;
   }
-  res.writeHead(200, { ...base, 'content-length': info.size });
+  res.writeHead(status, { ...base, 'content-length': info.size });
   if (req.method === 'HEAD') return res.end(), true;
   createReadStream(file).pipe(res);
   return true;
@@ -151,17 +151,29 @@ const server = http.createServer(async (req, res) => {
       if (ok) return;
     }
 
-    const asked = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
+    let name;
+    try {
+      name = decodeURIComponent(pathname);
+    } catch {
+      name = '/'; // a stray %: nothing of ours
+    }
+    const asked = path.normalize(path.join(DIST, name));
     if (asked.startsWith(DIST)) {
-      const hashed = /\.[0-9a-f]{8,}\.(js|css|woff2)$/.test(pathname);
+      const hashed = pathname.startsWith('/assets/'); // Vite puts the content's hash in every name there
       const ok = await sendFile(req, res, asked, {
         'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
       });
       if (ok) return;
     }
 
+    // An old version's file is missing, not a page: never the index under a script's name.
+    if (pathname.startsWith('/assets/')) {
+      res.writeHead(404, { ...SECURITY_HEADERS, 'cache-control': 'no-store' });
+      return res.end();
+    }
+
     // Anything else is the app's own 404 page, drawn by the client.
-    const ok = await sendFile(req, res, path.join(DIST, 'index.html'), { 'cache-control': 'no-store' });
+    const ok = await sendFile(req, res, path.join(DIST, 'index.html'), { 'cache-control': 'no-store' }, 404);
     if (!ok) {
       res.writeHead(404, SECURITY_HEADERS);
       res.end();

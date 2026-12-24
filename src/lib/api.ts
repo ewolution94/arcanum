@@ -10,49 +10,59 @@ export type Status =
   | { id: string; state: 'expired'; expires: number }
   | { id: string; state: 'gone' };
 
+/** Nobody answered, or the answer was no answer: a dropped line, a restart, too many asks. Says nothing about the secret. */
+export class NoAnswer extends Error {}
+/** The sign-in in front of the create side ran out: Cloudflare Access answers with a way to its login. */
+export class SignedOut extends Error {}
+
 const json = async (res: Response) => {
   const body = await res.json().catch(() => null);
   return body as any;
 };
 
 export async function make(body: { blob: string; iv: string; pass: boolean; span: Span }): Promise<Made> {
-  const res = await fetch('/api/secrets', {
+  const made = await json(await owners('/api/secrets', body));
+  if (typeof made?.id !== 'string' || typeof made.owner !== 'string') throw new NoAnswer('no id');
+  return made;
+}
+
+/** A request to the create side. Access answers with a redirect once its sign-in has run out. */
+async function owners(path: string, body: unknown): Promise<Response> {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    redirect: 'manual',
   });
-  if (!res.ok) throw new Error(`make failed: ${res.status}`);
-  return json(res);
+  if (res.type === 'opaqueredirect' || res.status === 403) throw new SignedOut();
+  if (!res.ok) throw new NoAnswer(String(res.status));
+  return res;
+}
+
+/** `gone` only when the server says so: anything else it answers is no answer about the secret. */
+function known<T extends { state: string }>(body: T | null, state: T['state'], status: number): T | { state: 'gone' } {
+  if (body?.state === state) return body;
+  if (body?.state === 'gone') return { state: 'gone' };
+  throw new NoAnswer(String(status));
 }
 
 export async function head(id: string): Promise<Head> {
-  const res = await fetch(`/api/s/${id}`, { headers: { accept: 'application/json' } });
-  const body = await json(res);
-  return body?.state === 'sealed' ? body : { state: 'gone' };
+  const res = await fetch(`/api/s/${id}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
+  return known(await json(res), 'sealed', res.status) as Head;
 }
 
 export async function open(id: string): Promise<Taken> {
   const res = await fetch(`/api/s/${id}/open`, { method: 'POST' });
-  const body = await json(res);
-  return body?.state === 'open' ? body : { state: 'gone' };
+  return known(await json(res), 'open', res.status) as Taken;
 }
 
 export async function status(items: { id: string; owner: string }[]): Promise<Status[]> {
   if (!items.length) return [];
-  const res = await fetch('/api/status', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ items }),
-  });
-  if (!res.ok) return [];
-  return (await json(res))?.items ?? [];
+  return (await json(await owners('/api/status', { items })))?.items ?? [];
 }
 
 /* Not under /api/s/: that prefix is open to readers at the edge, and this is the owner's alone. */
-export async function withdraw(id: string, owner: string): Promise<void> {
-  await fetch('/api/withdraw', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id, owner }),
-  });
+export async function withdraw(id: string, owner: string): Promise<{ state: 'gone' } | { state: 'opened'; opened: number }> {
+  const body = await json(await owners('/api/withdraw', { id, owner }));
+  return body?.state === 'opened' ? body : { state: 'gone' };
 }
