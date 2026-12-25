@@ -5,9 +5,9 @@ import { openStore } from '../server/store.mjs';
 import { createApi } from '../server/api.mjs';
 
 /** The API on a real socket, with the Access decision handed in the way server.mjs hands it in. */
-async function serve({ mayCreate = true } = {}) {
+async function serve({ mayCreate = true, now } = {}) {
   const store = openStore(':memory:');
-  const api = createApi({ store });
+  const api = createApi({ store, now });
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const needsAccess = url.pathname === '/api/secrets' || url.pathname === '/api/status' || url.pathname === '/api/withdraw';
@@ -180,5 +180,35 @@ test('behind the tunnel the limits count each caller, not the tunnel', async () 
   for (let i = 0; i < 120; i++) await s.call('POST', '/api/s/0000000000000000/open', undefined, from('203.0.113.3'));
   assert.equal((await s.call('POST', '/api/s/0000000000000000/open', undefined, from('203.0.113.3'))).status, 429);
   assert.equal((await s.call('POST', `/api/s/${other.body.id}/open`, undefined, from('203.0.113.4'))).body.state, 'open');
+  await s.close();
+});
+
+const A = { reader: 'a'.repeat(32) };
+const B = { reader: 'b'.repeat(32) };
+
+test('an answer that got lost: the same page may ask again for a minute, nobody else', async () => {
+  let clock = Date.now();
+  const s = await serve({ now: () => clock });
+  const { id } = (await s.call('POST', '/api/secrets', SEALED)).body;
+  const open = (body) => s.call('POST', `/api/s/${id}/open`, body);
+  assert.equal((await open(A)).body.blob, SEALED.blob);
+  assert.equal((await s.call('GET', `/api/s/${id}`)).body.state, 'gone');
+  assert.equal((await open(B)).body.state, 'gone');
+  assert.equal((await open()).body.state, 'gone');
+  assert.equal((await open({ reader: 'undefined' })).body.state, 'gone');
+  assert.equal((await open(A)).body.blob, SEALED.blob);
+  clock += 61_000;
+  assert.equal((await open(A)).body.state, 'gone');
+  await s.close();
+});
+
+test('once the page has it, the last copy is gone', async () => {
+  const s = await serve();
+  const { id } = (await s.call('POST', '/api/secrets', SEALED)).body;
+  await s.call('POST', `/api/s/${id}/open`, A);
+  await s.call('POST', `/api/s/${id}/got`, B); // somebody else can't say so
+  assert.equal((await s.call('POST', `/api/s/${id}/open`, A)).body.state, 'open');
+  await s.call('POST', `/api/s/${id}/got`, A);
+  assert.equal((await s.call('POST', `/api/s/${id}/open`, A)).body.state, 'gone');
   await s.close();
 });

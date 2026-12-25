@@ -21,6 +21,9 @@ Cloudflare Access; opening one needs nothing at all — whoever holds the link, 
    transaction, so of two readers racing exactly one gets the block. Everyone after that, and
    everyone past the deadline, gets the same `{ state: 'gone' }` — the page cannot be used to work
    out which happened.
+   Only an answer that got lost can be asked for again: the page names itself (`reader`, random), and
+   until it confirms (`/got`), a minute at most, the server keeps the block in memory for that name.
+   It never goes back to the disk, and a restart forgets it.
    Afterwards the write-ahead log is emptied, so the block is off the disk too. The page calls a secret
    gone only when the server says so; a dropped line or a restart is asked again.
 4. **The browser unlocks it.** A wrong passphrase is retried against the block already in that tab:

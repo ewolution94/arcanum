@@ -29,6 +29,9 @@
     limitH: 'What this does not protect you from',
     limit:
       'We serve you the JavaScript that does the locking. A server that someone has tampered with could serve different JavaScript, and that code could keep a copy. Browser encryption protects your secret from us reading it, from a backup, and from whoever takes the disk; it cannot protect you from the page itself being replaced. Every tool of this kind, yopass included, sits in exactly this spot, and anyone who tells you otherwise is selling something.',
+    againH: 'If the line drops while it opens',
+    again:
+      'The first open takes the locked block off the disk in the same step. Should the answer never arrive, the very page that asked can ask once more: until it confirms, and for a minute at most, the server keeps that block in its memory, for that page alone. Anyone else with the link finds nothing from the first press on.',
     sweepH: 'A secret nobody opens',
     sweep:
       'It is swept at its deadline, and an hour, a day or a week is all you get. The page a late reader lands on is the same whether the link was opened or simply ran out, so nobody can use it to work out which happened.',
@@ -65,6 +68,9 @@
     limitH: 'Wovor dich das nicht schützt',
     limit:
       'Wir liefern dir das JavaScript, das verschließt. Ein Server, an dem jemand manipuliert hat, könnte anderes JavaScript ausliefern, und dieser Code könnte eine Kopie behalten. Verschlüsselung im Browser schützt dein Geheimnis davor, dass wir es lesen, vor einem Backup und vor dem, der die Platte mitnimmt; sie schützt dich nicht davor, dass die Seite selbst ausgetauscht wird. Jedes Werkzeug dieser Art, yopass eingeschlossen, steht genau an dieser Stelle — und wer etwas anderes behauptet, will dir etwas verkaufen.',
+    againH: 'Wenn beim Öffnen die Verbindung abreißt',
+    again:
+      'Das erste Öffnen nimmt den verschlossenen Block im selben Schritt von der Platte. Kommt die Antwort nie an, kann genau die Seite, die gefragt hat, noch einmal fragen: Bis sie bestätigt, höchstens aber eine Minute lang, behält der Server den Block im Arbeitsspeicher, nur für diese Seite. Alle anderen mit dem Link finden ab dem ersten Druck nichts mehr.',
     sweepH: 'Ein Geheimnis, das niemand öffnet',
     sweep:
       'Es wird an seiner Frist weggeräumt, und mehr als eine Stunde, einen Tag oder eine Woche gibt es nicht. Die Seite, auf der eine zu späte Leserin landet, ist dieselbe, ob der Link geöffnet wurde oder einfach abgelaufen ist — daran lässt sich also nichts ablesen.',
@@ -107,6 +113,9 @@
 
     <h2>{c.limitH}</h2>
     <p>{c.limit}</p>
+
+    <h2>{c.againH}</h2>
+    <p>{c.again}</p>
 
     <h2>{c.sweepH}</h2>
     <p>{c.sweep}</p>

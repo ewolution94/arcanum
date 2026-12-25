@@ -69,6 +69,7 @@ export default {
       await late.goto(link);
       await late.getByText('The seal is already broken').waitFor();
       await button(page, 'Links (1)').click();
+      await button(page, 'Leave anyway').click(); // taken by hand here, so the page asks
       await page.locator('.state.opened').waitFor();
     },
     'the passphrase switched on and left empty does not seal without one': async (t) => {
@@ -154,6 +155,51 @@ export default {
       await page.unroute('**/open');
       await button(page, 'Break the seal').click();
       await page.locator('pre').waitFor();
+    },
+    'the answer to the open gets lost: the same page gets it on the next press, another finds nothing': async (t) => {
+      t.quiet(/ERR_FAILED|Load failed|access control|Failed to fetch/);
+      const s = await t.data.make('made up');
+      const page = await t.page(t.PHONE);
+      await page.goto(t.base + s.link);
+      await button(page, 'Break the seal').waitFor();
+      await page.route('**/open', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+      await button(page, 'Break the seal').click();
+      await page.getByText(/press again within a minute/).waitFor();
+      assert.equal(await t.data.state(s.id), 'gone');
+      const got = page.waitForResponse('**/got');
+      await button(page, 'Break the seal').click();
+      assert.equal(await page.locator('pre').innerText(), 'made up');
+      await got;
+    },
+    'leaving with the link uncopied asks first': async (t) => {
+      const page = await t.page(t.PHONE);
+      await page.goto(`${t.base}/how`);
+      await page.locator('.wordmark').click();
+      const make = async () => {
+        await field(page, 'The secret').fill('made up');
+        await button(page, 'Seal it').click();
+        await button(page, 'Copy the link').waitFor();
+      };
+      const asked = page.getByText(/isn’t copied yet/);
+      await make();
+      const link = await page.locator('.link').innerText();
+      await button(page, 'How').click();
+      await asked.waitFor();
+      await page.goBack();
+      await page.waitForTimeout(400);
+      assert.equal(await page.locator('.link').innerText(), link, 'the link is gone without an answer');
+      assert.equal(new URL(page.url()).pathname, '/');
+      await button(page, 'Leave anyway').click();
+      await page.getByText('How Arcanum works').waitFor();
+      await page.locator('.wordmark').click();
+      await make();
+      await button(page, 'Seal another').click();
+      await asked.waitFor();
+      await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.resolve()));
+      await button(page, 'Copy the link').click();
+      await asked.waitFor({ state: 'detached' });
+      await button(page, 'How').click();
+      await page.getByText('How Arcanum works').waitFor();
     },
     'taking one back that did not go through keeps it on the list': async (t) => {
       t.quiet(/502/);

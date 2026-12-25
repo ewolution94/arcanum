@@ -54,6 +54,8 @@ export const en = {
   'ready.note': 'The part after the # is the key. It never reaches us — which is why we cannot send the link for you.',
   'ready.passNote': 'Send the passphrase another way. A forwarded link alone opens nothing.',
   'ready.again': 'Seal another',
+  'ready.uncopied': 'The link isn’t copied yet, and it’s only on this page. Leave, and nobody can open the secret.',
+  'ready.leave': 'Leave anyway',
 
   'read.h1': 'Someone sent you a secret',
   'read.lead': 'Breaking the seal destroys it. Have somewhere to put the secret before you press.',
@@ -65,7 +67,7 @@ export const en = {
   'read.broken': 'This link is damaged. Ask the sender for a new one.',
   'read.passEmpty': 'Type the passphrase first. The seal is still whole.',
   'read.waiting': 'No answer yet. Trying again…',
-  'read.failed': 'No answer. Check your connection and press again.',
+  'read.failed': 'No answer. Check your connection and press again within a minute, here on this page.',
   'read.meta': 'Opens once, and then it is gone',
   'read.left': 'left',
 
@@ -157,6 +159,8 @@ export const de: Partial<Record<keyof typeof en, string>> = {
     'Der Teil hinter dem # ist der Schlüssel. Er erreicht uns nie — deshalb können wir den Link nicht für dich verschicken.',
   'ready.passNote': 'Die Passphrase auf einem anderen Weg schicken. Ein weitergeleiteter Link allein öffnet nichts.',
   'ready.again': 'Noch eins versiegeln',
+  'ready.uncopied': 'Der Link ist noch nicht kopiert und steht nur auf dieser Seite. Gehst du, kann niemand das Geheimnis öffnen.',
+  'ready.leave': 'Trotzdem gehen',
 
   'read.h1': 'Jemand hat dir ein Geheimnis geschickt',
   'read.lead': 'Das Siegel zu brechen zerstört es. Vorher einen Platz für das Geheimnis haben.',
@@ -168,7 +172,7 @@ export const de: Partial<Record<keyof typeof en, string>> = {
   'read.broken': 'Dieser Link ist beschädigt. Nach einem neuen fragen.',
   'read.passEmpty': 'Erst die Passphrase eintippen. Das Siegel ist noch ganz.',
   'read.waiting': 'Noch keine Antwort. Neuer Versuch…',
-  'read.failed': 'Keine Antwort. Verbindung prüfen und noch einmal drücken.',
+  'read.failed': 'Keine Antwort. Verbindung prüfen und innerhalb einer Minute noch einmal drücken, hier auf dieser Seite.',
   'read.meta': 'Öffnet einmal, dann ist es weg',
   'read.left': 'übrig',
 

@@ -1,4 +1,4 @@
-/* The only four things the app asks the server for. Nothing readable goes out. */
+/* Everything the app asks the server for. Nothing readable goes out. */
 
 export type Span = 'hour' | 'day' | 'week';
 export type Head = { state: 'sealed'; pass: boolean; expires: number } | { state: 'gone' };
@@ -51,9 +51,17 @@ export async function head(id: string): Promise<Head> {
   return known(await json(res), 'sealed', res.status) as Head;
 }
 
-export async function open(id: string): Promise<Taken> {
-  const res = await fetch(`/api/s/${id}/open`, { method: 'POST' });
+const from = (reader: string) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reader }) });
+
+/** `reader` is this page's own name: for a minute the server hands the block to it again, should the answer get lost. */
+export async function open(id: string, reader: string): Promise<Taken> {
+  const res = await fetch(`/api/s/${id}/open`, { ...from(reader), signal: AbortSignal.timeout(15_000) });
   return known(await json(res), 'open', res.status) as Taken;
+}
+
+/** It arrived: the server needn't keep it for the rest of the minute. */
+export function got(id: string, reader: string) {
+  fetch(`/api/s/${id}/got`, { ...from(reader), keepalive: true }).catch(() => {});
 }
 
 export async function status(items: { id: string; owner: string }[]): Promise<Status[]> {

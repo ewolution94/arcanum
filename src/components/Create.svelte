@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   /* Where you seal one. Behind Cloudflare Access in production, so this page is the owner's alone.
      The link that comes out is never put in the address bar or in history: it carries the key. */
   import { t } from '../lib/i18n.svelte.ts';
@@ -25,6 +26,24 @@
   let passError = $state('');
   let copied = $state(false);
   let shown = $state<HTMLElement>();
+  /** The link is nowhere but on this page: leaving without a copy of it loses the secret. */
+  let safe = $state(false);
+  let leaving = $state<(() => void) | null>(null);
+  let question = $state<HTMLElement>();
+
+  $effect(() => {
+    if (!link || safe) return;
+    router.guard = (leave) => {
+      leaving = leave;
+      void tick().then(() => question?.scrollIntoView({ block: 'nearest' }));
+    };
+    const stay = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener('beforeunload', stay);
+    return () => {
+      router.guard = null;
+      removeEventListener('beforeunload', stay);
+    };
+  });
 
   async function go() {
     if (!secret.trim()) {
@@ -57,12 +76,26 @@
 
   async function copy() {
     if (!(await copyOr(link, shown))) return toast(t('copy.refused'));
-    copied = true;
+    copied = safe = true;
+    leaving = null;
     toast(t('ready.copied'));
     setTimeout(() => (copied = false), 2000);
   }
 
+  function leave() {
+    const go = leaving;
+    router.guard = null;
+    leaving = null;
+    go?.();
+  }
+
   function again() {
+    if (!safe) return void (leaving = clear);
+    clear();
+  }
+
+  function clear() {
+    safe = false;
     link = '';
     hadPass = false;
     wantsPass = false;
@@ -82,13 +115,20 @@
       <Wax small />
       <h1>{t('ready.h1')}</h1>
       <p class="lead">{t('ready.lead')}</p>
-      <p class="link" bind:this={shown}>{head}<span class="frag">{frag}</span></p>
+      <p class="link" bind:this={shown} oncopy={() => (safe = true)}>{head}<span class="frag">{frag}</span></p>
       <div class="row">
         <ewo-button variant="primary" size="lg" onclick={copy}>
           {copied ? t('ready.copied') : t('ready.copy')}
         </ewo-button>
-        <ewo-button variant="quiet" onclick={again}>{t('ready.again')}</ewo-button>
+        {#if leaving}
+          <ewo-button variant="quiet" onclick={leave}>{t('ready.leave')}</ewo-button>
+        {:else}
+          <ewo-button variant="quiet" onclick={again}>{t('ready.again')}</ewo-button>
+        {/if}
       </div>
+      {#if leaving}
+        <p class="meta strong" role="alert" bind:this={question}><span>{t('ready.uncopied')}</span></p>
+      {/if}
       {#if hadPass}
         <p class="meta strong"><span>{t('ready.passNote')}</span></p>
       {/if}

@@ -10,6 +10,11 @@
 // the whole host and lets that prefix through, so an owner-only route must not sit inside it.
 //   GET    /api/s/<id>       sealed or gone, and whether it wants a passphrase   (open)
 //   POST   /api/s/<id>/open  hand the block over and clear it                    (open)
+//   POST   /api/s/<id>/got   the page has it: forget the last copy at once       (open)
+//
+// An answer can get lost on its way, and it's the only one there is. So a page names itself when it
+// opens (`reader`, random, made for that page), and for one minute the same page may ask again. That
+// copy is in memory alone, never on the disk, and goes as soon as the page says it has the block.
 //
 // `gone` is one answer for opened, expired and never existed, so no one can tell them apart.
 
@@ -19,6 +24,8 @@ import { createHash, randomBytes } from 'node:crypto';
 export const SPANS = { hour: 3600e3, day: 86400e3, week: 7 * 86400e3 };
 /** Room for a long block of environment variables, far past the 4000 characters the page allows. */
 export const MAX_BLOB = 64 * 1024;
+/** How long the page that opened a secret may ask for it again. */
+export const AGAIN = 60e3;
 
 const json = (res, status, body) => {
   const text = JSON.stringify(body);
@@ -91,6 +98,24 @@ function createLimiter({ now = Date.now } = {}) {
  */
 export function createApi({ store, now = Date.now, id = () => randomBytes(8).toString('hex'), token = () => randomBytes(16).toString('base64url') }) {
   const limiter = createLimiter({ now });
+  /** Blocks just handed over, for the page they went to: `<id>:<reader>` → the block. */
+  const lately = new Map();
+  const forget = (key) => {
+    const entry = lately.get(key);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    lately.delete(key);
+  };
+  /** @returns {Promise<string | undefined>} the name the page gave itself; undefined from one that has none */
+  async function readerOf(req) {
+    const text = (await readBody(req, 256)).toString('utf8');
+    try {
+      const { reader } = JSON.parse(text);
+      return /^[a-f0-9]{32}$/.test(reader) ? reader : undefined;
+    } catch {
+      return undefined;
+    }
+  }
   const ownerHash = (t) => createHash('sha256').update(String(t)).digest('base64');
 
   async function make(req, res) {
@@ -127,9 +152,24 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
     return json(res, 200, { state: 'sealed', pass: row.pass, expires: row.expires });
   }
 
-  function open(req, res, secret) {
+  async function open(req, res, secret) {
     if (!limiter.hit(req, 'open', 120, 3600e3)) return json(res, 429, { error: 'slow down' });
-    const row = store.take(secret, now());
+    let reader;
+    try {
+      reader = await readerOf(req);
+    } catch {
+      return json(res, 400, { error: 'bad request' }); // it broke off on the way here: nothing is spent
+    }
+    const key = `${secret}:${reader}`;
+    let row = store.take(secret, now());
+    if (row && reader) {
+      const timer = setTimeout(() => lately.delete(key), AGAIN);
+      timer.unref?.();
+      lately.set(key, { row, until: now() + AGAIN, timer });
+    } else if (!row && reader) {
+      const kept = lately.get(key);
+      if (kept && kept.until > now()) row = kept.row;
+    }
     if (!row) return json(res, 404, { state: 'gone' });
     return json(res, 200, {
       state: 'open',
@@ -137,6 +177,12 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
       iv: b64(row.iv),
       pass: row.pass,
     });
+  }
+
+  async function got(req, res, secret) {
+    const reader = await readerOf(req).catch(() => undefined);
+    if (reader) forget(`${secret}:${reader}`);
+    return json(res, 200, {});
   }
 
   async function status(req, res) {
@@ -205,14 +251,14 @@ export function createApi({ store, now = Date.now, id = () => randomBytes(8).toS
       await drop(req, res);
       return true;
     }
-    const one = pathname.match(/^\/api\/s\/([a-f0-9]{16})(\/open)?$/);
+    const one = pathname.match(/^\/api\/s\/([a-f0-9]{16})(\/open|\/got)?$/);
     if (one) {
-      const [, secret, opening] = one;
-      if (opening && req.method === 'POST') {
-        open(req, res, secret);
+      const [, secret, action] = one;
+      if (action && req.method === 'POST') {
+        await (action === '/open' ? open : got)(req, res, secret);
         return true;
       }
-      if (!opening && req.method === 'GET') {
+      if (!action && req.method === 'GET') {
         head(req, res, secret);
         return true;
       }

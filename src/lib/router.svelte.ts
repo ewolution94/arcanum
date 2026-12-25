@@ -27,12 +27,27 @@ class Router {
      "New secret" on the create page itself has to give a blank form, not leave a sealed one up. */
   nonce = $state(0);
 
+  /** Set by a page that would lose something: it's handed the way out and asks first. */
+  guard: ((leave: () => void) => void) | null = null;
+  #here = location.pathname;
+
   constructor() {
-    addEventListener('popstate', () => (this.route = parse(location.pathname)));
+    addEventListener('popstate', () => {
+      const path = location.pathname;
+      if (this.guard && path !== this.#here) {
+        // The browser has gone already: put the page's address back, and go on once the answer is yes.
+        history.pushState(null, '', this.#here);
+        return this.guard(() => this.go(path));
+      }
+      this.#here = path;
+      this.route = parse(path);
+    });
   }
 
   /** The fragment is dropped on every move: a key never follows you to another page. */
   go(path: string) {
+    if (this.guard) return this.guard(() => this.go(path));
+    this.#here = path;
     history.pushState(null, '', path);
     this.route = parse(path);
     this.nonce += 1;

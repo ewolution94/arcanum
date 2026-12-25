@@ -4,11 +4,11 @@
    *
    * It never shows the secret on arrival: it says what is about to happen and waits for a press,
    * because the press is what destroys it. The server hands the block over and clears it in the
-   * same step, so a wrong passphrase is retried here in the tab, against the block already in
+   * same step (for a minute this page alone may ask again, should the answer get lost), so a wrong passphrase is retried here in the tab, against the block already in
    * memory — which is why the message says not to close it.
    */
   import { t } from '../lib/i18n.svelte.ts';
-  import { head, open } from '../lib/api.ts';
+  import { got, head, open } from '../lib/api.ts';
   import { copyOr } from '../lib/copy.ts';
   import { readFragment, unseal, CannotOpen } from '../lib/crypto.ts';
   import { left } from '../lib/format.ts';
@@ -33,6 +33,8 @@
   let fragment = $state.raw(readFragment(location.hash));
   // The block, once the server has handed it over. From then on it exists only here.
   let held: { blob: string; iv: string } | null = null;
+  // This page's own name, for asking again when the answer got lost.
+  const reader = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
   /** Asks until there is an answer: a dropped line or a restart says nothing about the secret. */
   async function look(signal: AbortSignal) {
@@ -82,12 +84,13 @@
     error = '';
     try {
       if (!held) {
-        const taken = await open(id);
+        const taken = await open(id, reader);
         if (taken.state === 'gone') {
           view = 'gone';
           return;
         }
         held = { blob: taken.blob, iv: taken.iv };
+        got(id, reader);
       }
       plain = await unseal(held.blob, held.iv, fragment.linkKey, fragment.salt, passphrase || null);
       view = 'open';
