@@ -27,13 +27,14 @@ export default {
     const state = async (id) => (await (await fetch(`${base}/api/s/${id}`)).json()).state;
     return { make, state, one: await make(), locked: await make('made-up', 'open sesame'), mine: [await make(), await make()] };
   },
+  align: ['.bar', '.sheet'],
   pages: [
-    { name: 'create', path: '/', ready: '.main.split h1', offline: false },
+    { name: 'create', align: ['.bar', '.sheet, .aside'], path: '/', ready: '.main.split h1', offline: false },
     { name: 'your links', path: '/mine', ready: '.sheet h1', offline: false },
-    { name: 'how', path: '/how', ready: 'main h1', offline: false },
-    { name: 'secret', path: (d) => d.one.link, ready: 'main ewo-button', offline: false },
-    { name: 'secret with a passphrase', path: (d) => d.locked.link, ready: 'main ewo-field', offline: false },
-    { name: 'gone', path: '/s/0123456789abcdef#k=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', ready: 'main .card.narrow', offline: false },
+    { name: 'how', align: ['.bar', '.doc'], path: '/how', ready: 'main h1', offline: false },
+    { name: 'secret', align: 'a small card in the middle; the bar keeps the page\'s width', path: (d) => d.one.link, ready: 'main ewo-button', offline: false },
+    { name: 'secret with a passphrase', align: 'a small card in the middle; the bar keeps the page\'s width', path: (d) => d.locked.link, ready: 'main ewo-field', offline: false },
+    { name: 'gone', align: 'a small card in the middle; the bar keeps the page\'s width', path: '/s/0123456789abcdef#k=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', ready: 'main .card.narrow', offline: false },
   ],
   storage: [
     {

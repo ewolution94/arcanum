@@ -51,7 +51,7 @@ jobs:
           for _ in $(seq 1 20); do curl -sf $base/healthz && break; sleep 0.5; done
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST $base/api/secrets -H 'content-type: application/json' -d '{}')
           test "$code" = "503" || { echo "the create side answered $code with no Access configured"; exit 1; }
-          kill $shut
+          kill $shut; wait $shut || true  # both open the same file: the first must be gone
 
           ARCANUM_OPEN=1 PORT=8199 node server/server.mjs &
           server=$!
