@@ -195,6 +195,14 @@ export default {
       await make();
       await button(page, 'Seal another').click();
       await asked.waitFor();
+      // By hand is as good as the button: the question goes, and nothing asks again.
+      await page.locator('.link').dispatchEvent('copy');
+      await asked.waitFor({ state: 'detached' });
+      await button(page, 'Seal another').click();
+      await field(page, 'The secret').waitFor();
+      await make();
+      await button(page, 'Seal another').click();
+      await asked.waitFor();
       await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.resolve()));
       await button(page, 'Copy the link').click();
       await asked.waitFor({ state: 'detached' });

@@ -82,6 +82,12 @@
     setTimeout(() => (copied = false), 2000);
   }
 
+  /** Copied by hand: as good as the button, and the question is answered. */
+  function taken() {
+    safe = true;
+    leaving = null;
+  }
+
   function leave() {
     const go = leaving;
     router.guard = null;
@@ -115,7 +121,7 @@
       <Wax small />
       <h1>{t('ready.h1')}</h1>
       <p class="lead">{t('ready.lead')}</p>
-      <p class="link" bind:this={shown} oncopy={() => (safe = true)}>{head}<span class="frag">{frag}</span></p>
+      <p class="link" bind:this={shown} oncopy={taken}>{head}<span class="frag">{frag}</span></p>
       <div class="row">
         <ewo-button variant="primary" size="lg" onclick={copy}>
           {copied ? t('ready.copied') : t('ready.copy')}
